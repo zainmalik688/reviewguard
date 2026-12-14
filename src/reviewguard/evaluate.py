@@ -35,4 +35,5 @@ def save_report(name: str, result: dict) -> None:
     result = {"measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **result}
     path = config.REPORTS_DIR / f"{name}.json"
     path.write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(f"{name}: " + ", ".join(f"{k}={result[k]}" for k in ("n", "accuracy", "f1", "roc_auc")))
+    shown = [f"{k}={result[k]}" for k in ("n", "accuracy", "f1", "roc_auc") if k in result]
+    print(f"{name}: " + (", ".join(shown) or f"saved to {path.name}"))
