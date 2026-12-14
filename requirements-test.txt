@@ -1,0 +1,5 @@
+# Light set for running the unit tests (no PyTorch, Transformers, LIME or Gradio needed).
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.5,<1.14
+pytest>=8.0
