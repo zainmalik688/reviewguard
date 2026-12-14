@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Data and models (too large / licensed; never commit)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+models/*
+!models/.gitkeep
+
+# Secrets
+.env
+*.key
+
+# Tools
+.ipynb_checkpoints/
+.vscode/
+.idea/
+gradio_cached_examples/
+flagged/
