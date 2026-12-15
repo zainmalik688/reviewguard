@@ -1,4 +1,4 @@
-"""Step 4: compare a few-shot LLM (Llama on Groq, free) with the baseline on the same reviews.
+"""Step 4: compare a few-shot LLM (GPT-OSS 120B on Groq, free) with the baseline on the same reviews.
 
 Before running:
     1. Get a free key at https://console.groq.com/keys (no credit card needed)
@@ -24,9 +24,9 @@ import pandas as pd
 
 from train_baseline import DATA_FOLDER, FOLDER, MODEL_FILE, measure
 
-MODEL = "llama-3.3-70b-versatile"  # Meta's Llama 3.3, free on Groq
-REVIEWS_PER_TEST_SET = 100        # 100 product + 100 hotel reviews = 200 requests
-PAUSE_SECONDS = 3                 # the free plan allows about 30 requests per minute
+MODEL = "openai/gpt-oss-120b"     # OpenAI's open-weights model, free on Groq
+REVIEWS_PER_TEST_SET = 50         # 50 product + 50 hotel reviews = 100 requests
+PAUSE_SECONDS = 1                 # stays under the free limit of about 30 requests per minute
 SEED = 42
 RESULTS_FILE = FOLDER / "results" / "llm_results.json"
 URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -58,11 +58,12 @@ def build_prompt(examples, review):
 
 def ask_llm(prompt, key):
     """Send one prompt to the LLM and return its text answer."""
-    body = {"model": MODEL, "temperature": 0,
+    body = {"model": MODEL, "temperature": 0, "reasoning_effort": "low",
             "messages": [{"role": "user", "content": prompt}]}
     request = urllib.request.Request(
         URL, data=json.dumps(body).encode("utf-8"), method="POST",
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})  # key in a header, not the URL
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}",  # key in a header, not the URL
+                 "User-Agent": "reviewguard/1.0"})  # Groq blocks Python's default name
 
     for attempt in range(5):
         try:
@@ -75,6 +76,9 @@ def ask_llm(prompt, key):
                 time.sleep(60)
             else:
                 raise SystemExit(f"Groq refused the request (HTTP {error.code}). Check the key and the model name.")
+        except (urllib.error.URLError, TimeoutError, ConnectionError):  # network dropped: wait and try again
+            print("  Network problem, trying again in 10 seconds...")
+            time.sleep(10)
         except (KeyError, IndexError):
             return ""  # no usable answer (for example, an empty reply)
     return ""
