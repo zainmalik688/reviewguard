@@ -62,7 +62,7 @@ ReviewGuard reads a review and decides whether it looks **genuine** or **fake**.
 ## 📊 Project status
 
 > [!NOTE]
-> ReviewGuard is **in active development**. This README describes the **complete target project** from the approved proposal, and every part is labelled with its real status. **No result on real data has been measured yet**: the datasets are not downloaded and no model is trained.
+> ReviewGuard is **in active development**. This README describes the **complete target project** from the approved proposal, and every part is labelled with its real status. **First real result (2026-12-15):** the baseline is trained and tested on the product and hotel data. RoBERTa, the LLM comparison and the Yelp profile test are not run yet.
 
 | Legend | Meaning |
 |:---:|---|
@@ -75,7 +75,7 @@ ReviewGuard reads a review and decides whether it looks **genuine** or **fake**.
 | Project structure and configuration | ✅ | One module per part of the proposal; data and models kept out of Git |
 | Text cleaning, de-duplication, 70/15/15 split | ✅ | HTML and extra spaces removed; a text that appears with both labels is dropped; stratified split after de-duplication, so no review is in two splits |
 | Metrics | ✅ | Accuracy, precision, recall, F1, ROC-AUC and confusion matrix, saved with the time they were measured |
-| Baseline: TF-IDF + Logistic Regression | 🟡 | Tested end to end on a small made-up dataset only; C chosen on the validation set |
+| Baseline: TF-IDF + Logistic Regression | ✅ | Trained on the real product data (C chosen on validation): product test F1 0.942, ROC-AUC 0.987; hotel test at chance (ROC-AUC 0.499), see [Evaluation](#-evaluation-plan) |
 | Main model: RoBERTa-base (DistilBERT backup) | 🟡 | Fine-tuning script with early stopping, weight decay, mixed precision and saved checkpoints; not trained yet (needs a Colab GPU) |
 | LLM comparison (few-shot) | 🟡 | Prompt builder and answer parser unit-tested; examples taken from the train split only; unclear replies counted, never guessed; LLM provider not chosen yet |
 | LIME word highlighting | 🟡 | Written; not run yet (needs a trained model) |
@@ -84,9 +84,9 @@ ReviewGuard reads a review and decides whether it looks **genuine** or **fake**.
 | Yelp profile test (text vs text + profile) | 🟡 | Reviewer-grouped split, signals from earlier reviews only, three versions compared; tested on made-up reviewers only |
 | Comparison table of all results | ✅ | `reports/comparison.md`, built only from saved results |
 | Gradio web demo | 🟡 | Written; needs a trained model to start |
-| Automated tests | ✅ | 19 unit tests; GitHub Actions runs them on every push |
-| Datasets downloaded and prepared | ⬜ | See [Datasets](#-datasets) |
-| Cross-dataset test (product → hotel) | ⬜ | Code is in place; waits for data and trained models |
+| Automated tests | ✅ | 20 unit tests; GitHub Actions runs them on every push |
+| Datasets downloaded and prepared | 🟡 | Product (40,393 after de-duplication) and hotel (1,596) ready; Yelp only by email request. See [Datasets](#-datasets) |
+| Cross-dataset test (product → hotel) | 🟡 | Baseline done (falls to chance); RoBERTa still to run |
 | Final report | ⬜ | Progress so far: [docs/progress-report.md](docs/progress-report.md) |
 
 ---
@@ -130,9 +130,9 @@ flowchart TB
 
 | Dataset | Contents | Use | Status |
 |---|---|---|:---:|
-| **Fake Reviews Dataset** [1] | About 40,000 product reviews: half human-written, half AI-generated | Training, validation and testing | ⬜ |
-| **Deceptive Opinion Spam** [2] | 1,600 hotel reviews: 800 truthful, 800 deceptive | Harder out-of-domain test (never used for training) | ⬜ |
-| **Yelp reviews** [8] | Reviews with reviewer IDs, ratings, dates and labels | Reviewer profile analysis | ⬜ |
+| **Fake Reviews Dataset** [1] | About 40,000 product reviews: half human-written, half AI-generated | Training, validation and testing | ✅ CC BY 4.0 |
+| **Deceptive Opinion Spam** [2] | 1,600 hotel reviews: 800 truthful, 800 deceptive | Harder out-of-domain test (never used for training) | ✅ CC BY-NC-SA 3.0 |
+| **Yelp reviews** [8] | Reviews with reviewer IDs, ratings, dates and labels | Reviewer profile analysis | ⬜ by email request |
 
 - **Split:** 70% training, 15% validation, 15% testing (stratified). The Yelp split is **grouped by reviewer**.
 - **Preprocessing:** clean the text and remove duplicates **before** splitting.
@@ -302,7 +302,17 @@ sequenceDiagram
 | Profile test | Yelp: text only vs text + profile (rule and learned) | Same metrics on a reviewer-grouped test set |
 | Explanations | LIME on correct and wrong predictions | Examples discussed in the report |
 
-**Results so far:** none on real data. Every measured result is saved in `reports/` with its time, and only those numbers will appear in the report.
+**Results so far (2026-12-15, from [reports/comparison.md](reports/comparison.md)):**
+
+| Model | Test set | n | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| TF-IDF baseline | Product (in-domain) | 6,059 | 0.942 | 0.949 | 0.935 | 0.942 | 0.987 |
+| TF-IDF baseline | Hotel (out-of-domain) | 1,596 | 0.499 | 1.000 | 0.001 | 0.003 | 0.499 |
+
+> [!WARNING]
+> The baseline does well on product reviews but falls to **chance level on hotel reviews**: it calls almost every hotel review genuine. A likely reason: the product fakes were generated by GPT-2 and often stop mid-sentence (only 35% end with `.`, `!`, `?` or `)` against 90% of genuine ones), while the hotel fakes were written by people and end normally (97%). So the baseline seems to learn **generator traces, not deception**. This is the "model learns dataset tricks" risk from the proposal; RoBERTa will be tested the same way.
+
+Every measured result is saved in `reports/` with its time, and only those numbers will appear in the report.
 
 ---
 
@@ -322,8 +332,9 @@ reviewguard/
 │   ├── verdict.py             ✅ text score + profile → Likely fake / Likely genuine / Uncertain
 │   ├── profile_eval.py        🟡 Yelp profile test: text only vs text + profile
 │   ├── compare.py             ✅ one results table from reports/*.json
+│   ├── prepare_op_spam.py     ✅ hotel zip (folders of .txt files) → op_spam.csv
 │   └── app.py                 🟡 Gradio web demo
-├── 🧪 tests/                  ✅ 19 unit tests (run by GitHub Actions)
+├── 🧪 tests/                  ✅ 20 unit tests (run by GitHub Actions)
 ├── 🗂️ data/                   raw/ and processed/ (never committed); README with columns
 ├── 🧠 models/                 trained models (never committed)
 ├── 📊 reports/                measured results (JSON) and comparison.md
@@ -361,7 +372,7 @@ reviewguard/
 | Wrong flags | "Likely", a confidence score and an "uncertain" result; a person decides | ✅ |
 | Data in Git | Raw data, processed data and models are never committed | ✅ |
 | Secrets | API keys only in a local `.env` file (never committed) | ✅ |
-| Dataset licences | Checked and cited before use | ⬜ (with the download) |
+| Dataset licences | Checked and cited before use | 🟡 (product CC BY 4.0, hotel CC BY-NC-SA 3.0 non-commercial; Yelp on request) |
 
 ---
 
