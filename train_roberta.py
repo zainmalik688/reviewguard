@@ -7,9 +7,13 @@ On Colab (Runtime -> Change runtime type -> T4 GPU):
     4. !python train_roberta.py
 
 Makes results/roberta_results.json (download it, and the models/roberta folder if you want it).
+
+Quick run without a GPU (smaller model, part of the data, 1 epoch):
+    QUICK_CPU_RUN=1 python train_roberta.py      makes results/distilbert_cpu_results.json
 """
 
 import json
+import os
 from datetime import date
 
 import pandas as pd
@@ -20,16 +24,27 @@ from transformers import (AutoModelForSequenceClassification, AutoTokenizer, Dat
 
 from train_baseline import DATA_FOLDER, FOLDER, measure
 
-MODEL_NAME = "roberta-base"  # if Colab runs out of memory, use "distilbert-base-uncased"
-SAVE_FOLDER = FOLDER / "models" / "roberta"
+QUICK = os.environ.get("QUICK_CPU_RUN") == "1"
+
+if QUICK:  # small enough to train on a normal laptop CPU
+    MODEL_NAME = "distilbert-base-uncased"
+    TRAIN_REVIEWS, VAL_REVIEWS, EPOCHS, MAX_WORDS = 3000, 1000, 1, 128
+    RESULTS_NAME = "distilbert_cpu_results.json"
+else:      # the full run, on a GPU
+    MODEL_NAME = "roberta-base"  # if Colab runs out of memory, use "distilbert-base-uncased"
+    TRAIN_REVIEWS, VAL_REVIEWS, EPOCHS, MAX_WORDS = None, None, 3, 256
+    RESULTS_NAME = "roberta_results.json"
+SAVE_FOLDER = FOLDER / "models" / MODEL_NAME
 
 tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
 
 
-def to_dataset(name):
+def to_dataset(name, limit=None):
     data = pd.read_csv(DATA_FOLDER / f"{name}.csv")
+    if limit:  # take a random part with the same fake share
+        data = data.groupby("label").sample(limit // 2, random_state=42)
     dataset = Dataset.from_pandas(data.rename(columns={"label": "labels"}))
-    return dataset.map(lambda batch: tokenizer(batch["text"], truncation=True, max_length=256),
+    return dataset.map(lambda batch: tokenizer(batch["text"], truncation=True, max_length=MAX_WORDS),
                        batched=True, remove_columns=["text"])
 
 
@@ -44,7 +59,7 @@ def main():
         output_dir=str(SAVE_FOLDER / "checkpoints"),
         learning_rate=2e-5,
         per_device_train_batch_size=16,
-        num_train_epochs=3,
+        num_train_epochs=EPOCHS,
         weight_decay=0.01,              # against overfitting
         eval_strategy="epoch",
         save_strategy="epoch",
@@ -53,19 +68,20 @@ def main():
         fp16=torch.cuda.is_available(), # faster on a GPU
         report_to="none",
     )
-    trainer = Trainer(model=model, args=settings, train_dataset=to_dataset("train"),
-                      eval_dataset=to_dataset("val"), data_collator=DataCollatorWithPadding(tokenizer),
+    trainer = Trainer(model=model, args=settings, train_dataset=to_dataset("train", TRAIN_REVIEWS),
+                      eval_dataset=to_dataset("val", VAL_REVIEWS), data_collator=DataCollatorWithPadding(tokenizer),
                       callbacks=[EarlyStoppingCallback(early_stopping_patience=1)])
     trainer.train()
     trainer.save_model(str(SAVE_FOLDER))
 
-    results = {"measured_on": str(date.today()), "model": MODEL_NAME}
+    results = {"measured_on": str(date.today()), "model": MODEL_NAME,
+               "train_reviews": TRAIN_REVIEWS or "all", "epochs": EPOCHS}
     for name in ["test", "hotel_test"]:
         labels = pd.read_csv(DATA_FOLDER / f"{name}.csv")["label"]
         results[name] = measure(labels, fake_probabilities(trainer, to_dataset(name)))
         print(name, results[name])
     (FOLDER / "results").mkdir(exist_ok=True)
-    (FOLDER / "results" / "roberta_results.json").write_text(json.dumps(results, indent=2))
+    (FOLDER / "results" / RESULTS_NAME).write_text(json.dumps(results, indent=2))
 
 
 if __name__ == "__main__":
