@@ -105,6 +105,11 @@ def final_verdict(probability, profile_level):
     return "Uncertain", probability
 
 
+def percent(number):
+    """Turn 0-1 into a percentage from 1 to 99. A model is never 0% or 100% sure."""
+    return min(99, max(1, round(number * 100)))
+
+
 def analyse(review, **profile):
     """Everything the website shows for one review."""
     text_probability = fake_probability(review)
@@ -114,8 +119,8 @@ def analyse(review, **profile):
     confidence = probability if label == "Likely fake" else 1 - probability
     return {
         "label": label,
-        "text_probability": round(text_probability * 100),
-        "confidence": round(confidence * 100),
+        "text_probability": percent(text_probability),
+        "confidence": percent(confidence),
         "pieces": highlight(review, explain_words(review)),
         "profile_level": level,
         "profile_reasons": reasons,
