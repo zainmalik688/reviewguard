@@ -8,72 +8,154 @@
 </head>
 <body>
   <header class="topbar">
-    <span class="brand">ReviewGuard</span>
-    <span>Fake review detector</span>
+    <span class="brand">🛡️ ReviewGuard</span>
+    <span class="tagline">Is this review real? Paste it and find out.</span>
   </header>
 
   <main class="columns">
-    <!-- Left side: the form -->
+
+    <!-- ================= LEFT: the form ================= -->
     <section class="card">
       <h1>Check a review</h1>
-      <form method="post">
+
+      <p class="label">Don't have a review? Try one:</p>
+      <div class="examples">
+        <a class="chip chip-fake" href="/?example=fake">Fake example</a>
+        <a class="chip chip-genuine" href="/?example=genuine">Genuine example</a>
+        <a class="chip chip-uncertain" href="/?example=uncertain">Unclear example</a>
+      </div>
+
+      <form method="post" action="/">
         <label for="review">Review text</label>
-        <textarea id="review" name="review" rows="7" required>{{ review }}</textarea>
+        <textarea id="review" name="review" rows="7" required
+                  placeholder="Paste a product review here...">{{ form.review }}</textarea>
 
-        <h2>Reviewer profile <span class="muted small">(optional)</span></h2>
-        <label for="account_age_days">Account age (days)</label>
-        <input id="account_age_days" name="account_age_days" type="number" min="0">
+        <!-- The profile part is folded away so the page stays simple -->
+        <details {% if profile_filled %}open{% endif %}>
+          <summary>Add reviewer details <span class="muted">(optional, makes the check stronger)</span></summary>
 
-        <label for="reviews_last_24h">Reviews in the last 24 hours</label>
-        <input id="reviews_last_24h" name="reviews_last_24h" type="number" min="0">
+          <div class="two">
+            <div>
+              <label for="account_age_days">Account age (days)</label>
+              <input id="account_age_days" name="account_age_days" type="number" min="0"
+                     placeholder="e.g. 3" value="{{ form.account_age_days }}">
+            </div>
+            <div>
+              <label for="reviews_last_24h">Reviews in last 24 hours</label>
+              <input id="reviews_last_24h" name="reviews_last_24h" type="number" min="0"
+                     placeholder="e.g. 5" value="{{ form.reviews_last_24h }}">
+            </div>
+          </div>
 
-        <label class="check"><input type="checkbox" name="extreme_ratings" value="yes"> Always gives 5 stars or always 1 star</label>
+          <label class="check">
+            <input type="checkbox" name="extreme_ratings" value="yes" {% if form.extreme_ratings %}checked{% endif %}>
+            Always gives 5 stars or always 1 star
+          </label>
 
-        <label for="other_review">Another review by the same person</label>
-        <textarea id="other_review" name="other_review" rows="3"></textarea>
+          <label for="other_review">Another review by the same person</label>
+          <textarea id="other_review" name="other_review" rows="3"
+                    placeholder="Paste it to check for copied wording">{{ form.other_review }}</textarea>
+        </details>
 
-        <button type="submit" class="button">Check review</button>
+        <div class="buttons">
+          <button type="submit" class="button">Check review</button>
+          <a class="button-plain" href="/">Clear</a>
+        </div>
       </form>
     </section>
 
-    <!-- Right side: the result (only after the form is sent) -->
-    {% if error %}
-    <section class="card">
-      <p class="error">{{ error }}</p>
-    </section>
-    {% endif %}
+    <!-- ================= RIGHT: the result ================= -->
+    <div class="right">
 
-    {% if result %}
-    <section class="card">
-      {% if result.label == "Likely fake" %}
-        <p class="verdict fake">Likely fake</p>
-      {% elif result.label == "Likely genuine" %}
-        <p class="verdict genuine">Likely genuine</p>
+      {% if error %}
+      <section class="card">
+        <p class="error">{{ error }}</p>
+      </section>
+      {% endif %}
+
+      {% if result %}
+      <section class="card">
+        {% if result.label == "Likely fake" %}
+          <p class="verdict fake">⚠️ Likely fake</p>
+        {% elif result.label == "Likely genuine" %}
+          <p class="verdict genuine">✅ Likely genuine</p>
+        {% else %}
+          <p class="verdict uncertain">❓ Uncertain</p>
+        {% endif %}
+
+        <!-- Score bar: green = genuine, amber = unsure, red = fake. The black line is this review. -->
+        <div class="meter">
+          <div class="zone zone-genuine"></div>
+          <div class="zone zone-uncertain"></div>
+          <div class="zone zone-fake"></div>
+          <div class="marker" style="left: {{ result.text_probability }}%"></div>
+        </div>
+        <div class="meter-labels"><span>Genuine</span><span>Unsure</span><span>Fake</span></div>
+
+        <p class="big">The text looks <strong>{{ result.text_probability }}%</strong> fake.
+          {% if result.label != "Uncertain" %}Confidence in the label: <strong>{{ result.confidence }}%</strong>.{% endif %}
+        </p>
+
+        {% if result.is_short %}
+          <p class="note">This review is very short, so the result is weak. Longer reviews give better results.</p>
+        {% endif %}
+
+        <h2>Why?</h2>
+        {% if result.fake_words %}
+          <p><span class="dot dot-fake"></span>Words that look fake: <strong>{{ result.fake_words | join(", ") }}</strong></p>
+        {% endif %}
+        {% if result.genuine_words %}
+          <p><span class="dot dot-genuine"></span>Words that look genuine: <strong>{{ result.genuine_words | join(", ") }}</strong></p>
+        {% endif %}
+
+        <p class="review-text">
+          {%- for word, kind in result.pieces -%}
+            {%- if kind -%}<mark class="{{ kind }}">{{ word }}</mark>{%- else -%}{{ word }}{%- endif -%}
+          {%- endfor -%}
+        </p>
+
+        <h2>Reviewer profile: <span class="level level-{{ result.profile_level | lower | replace(' ', '-') }}">{{ result.profile_level }}</span></h2>
+        {% if result.profile_level == "Not checked" %}
+          <p class="muted">No reviewer details given. Open "Add reviewer details" to include them.</p>
+        {% elif result.profile_reasons %}
+          <ul>
+            {% for reason in result.profile_reasons %}<li>{{ reason }}</li>{% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">Nothing suspicious in the details given.</p>
+        {% endif %}
+      </section>
+
       {% else %}
-        <p class="verdict uncertain">Uncertain</p>
+      <!-- Shown before the first check -->
+      <section class="card">
+        <h2 class="first">How it works</h2>
+        <ol class="steps">
+          <li><strong>Paste a review</strong> or click an example.</li>
+          <li><strong>Add reviewer details</strong> if you know them (optional).</li>
+          <li><strong>Press Check review.</strong> You get a verdict, a score and the words behind it.</li>
+        </ol>
+        <p class="muted small">The model learned from about 28,000 product reviews (half real, half written by a computer).</p>
+      </section>
       {% endif %}
 
-      <p><strong>Text score:</strong> {{ result.text_probability }}% chance of being fake</p>
-      {% if result.label != "Uncertain" %}
-        <p><strong>Confidence:</strong> {{ result.confidence }}%</p>
+      {% if history %}
+      <section class="card">
+        <h2 class="first">Recent checks</h2>
+        <table class="history">
+          {% for item in history %}
+          <tr>
+            <td><span class="tag tag-{{ item.label | lower | replace(' ', '-') }}">{{ item.label }}</span></td>
+            <td class="score">{{ item.score }}%</td>
+            <td class="muted">{{ item.review }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+      </section>
       {% endif %}
-
-      <h2>Words behind the decision</h2>
-      <p class="review-text">
-        {%- for word, kind in result.pieces -%}
-          {%- if kind -%}<mark class="{{ kind }}">{{ word }}</mark>{%- else -%}{{ word }}{%- endif -%}
-        {%- endfor -%}
-      </p>
-      <p class="small"><mark class="fake">red</mark> = points to fake, <mark class="genuine">green</mark> = points to genuine</p>
-
-      <h2>Reviewer profile: {{ result.profile_level }}</h2>
-      {% for reason in result.profile_reasons %}
-        <p>• {{ reason }}</p>
-      {% endfor %}
-    </section>
-    {% endif %}
+    </div>
   </main>
 
-  <footer>Bahria University H11-Campus · A result is an estimate, not proof.</footer>
+  <footer>Bahria University H11-Campus · A result is an estimate, not proof. A person decides.</footer>
 </body>
 </html>
