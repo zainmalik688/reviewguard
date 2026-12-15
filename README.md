@@ -4,7 +4,7 @@
 
 ### *Reads. Explains. Flags.*
 
-**Fake review detection with word-level explanations and a reviewer profile check,<br/>in a secure website with accounts and login.**
+**Fake review detection with word-level explanations and a reviewer profile check,<br/>in a simple website anyone can open.**
 
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-website-000000?logo=flask&logoColor=white)
@@ -26,14 +26,13 @@ Team: **Muhammad Billal Afzal**, **Muhammad Zain ul Abideen**
 2. [Project status](#-project-status)
 3. [How it works](#-how-it-works)
 4. [Results](#-results)
-5. [Security and authentication](#-security-and-authentication)
-6. [The website](#-the-website)
-7. [Files](#-files)
-8. [Datasets](#-datasets)
-9. [How to run](#-how-to-run)
-10. [Difficulties faced](#-difficulties-faced)
-11. [Scope and limits](#-scope-and-limits)
-12. [References](#-references)
+5. [The website](#-the-website)
+6. [Files](#-files)
+7. [Datasets](#-datasets)
+8. [How to run](#-how-to-run)
+9. [Difficulties faced](#-difficulties-faced)
+10. [Scope and limits](#-scope-and-limits)
+11. [References](#-references)
 
 ---
 
@@ -67,13 +66,13 @@ Many online reviews are **fake**: paid for by sellers, written to attack competi
 | LIME word highlighting | ✅ | Shown on the website |
 | Reviewer profile risk (Low / Medium / High) | ✅ | From the profile details the user types in |
 | Final verdict with an "Uncertain" band | ✅ | 0.40–0.60 = Uncertain |
-| Website with accounts and login | ✅ | Flask, tested in the browser and by 8 security tests |
-| Automated tests | ✅ | 17 tests in `test_reviewguard.py`, run by GitHub Actions on every push |
+| Website | ✅ | Flask, one open page (no login needed), tried in the browser |
+| Automated tests | ✅ | 13 tests in `test_reviewguard.py`, run by GitHub Actions on every push |
 | RoBERTa fine-tuning | 🟡 | `train_roberta.py` is ready for Google Colab (needs a GPU); not trained yet |
 | LLM comparison | ⬜ | Not done in the time available |
 | Yelp profile test (text vs text + profile) | ⬜ | YelpChi is given out only by email request; requested |
 
-**Change from the proposal:** the website uses **Flask** instead of Gradio, so that it can have proper accounts, login and security, and a design we control fully.
+**Change from the proposal:** the website uses **Flask** instead of Gradio, because it is simple to learn and lets us control the design fully.
 
 ---
 
@@ -91,7 +90,7 @@ flowchart TB
 
     subgraph USE["🌐 Use (website)"]
         direction LR
-        L["Log in"] --> I["Paste a review<br/>+ optional profile details"]
+        I["Paste a review<br/>+ optional profile details"]
         I --> X["detector.py<br/>text score · LIME words · profile risk"]
         X --> V["Verdict<br/>Likely fake / Likely genuine / Uncertain"]
     end
@@ -99,7 +98,7 @@ flowchart TB
     M ==>|"used by"| X
 
     classDef done fill:#16a34a,stroke:#14532d,color:#ffffff
-    class D,P,T,M,R,L,I,X,V done
+    class D,P,T,M,R,I,X,V done
 ```
 
 ### The final verdict
@@ -141,33 +140,12 @@ Measured on 2026-12-15 (`results/baseline_results.json`). The setting `c` was ch
 
 ---
 
-## 🔒 Security and authentication
-
-| Area | What we do | Tested |
-|---|---|:---:|
-| Passwords | Stored only as salted hashes (Werkzeug `scrypt`), never as text | ✅ |
-| Password rules | 8 to 128 characters; username 3 to 30 letters, numbers or `_` | ✅ |
-| Login | Same message for a wrong username or a wrong password, and a dummy hash check, so usernames cannot be guessed from the reply | ✅ |
-| Guessing passwords | 5 wrong passwords from one address lock login for 15 minutes | ✅ |
-| Pages | Every page except login and sign-up needs a logged-in user | ✅ |
-| Session cookie | Signed with a random secret key, `HttpOnly`, `SameSite=Lax`, expires after 1 hour; a fresh session at each login | ✅ |
-| Forged forms (CSRF) | Every form has a secret token; a form without it is refused | ✅ |
-| Logout | Only by a form with the token (a link cannot log you out) | ✅ |
-| SQL injection | Every query uses `?` placeholders | ✅ |
-| XSS | All text is escaped by the templates; a strict Content-Security-Policy allows no outside or inline scripts | ✅ |
-| Other headers | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` | ✅ |
-| Input size | Reviews at most 5,000 characters; requests at most 64 KB | ✅ |
-| Secrets in Git | The secret key, the user database, the data and the models are never committed | ✅ |
-| Debug mode | Off (the debug page could run code) | ✅ |
-| HTTPS | Not set up: the site runs locally. Put it behind HTTPS before going online | ⬜ |
-
----
-
 ## 🖥️ The website
 
-- **Log in / Create account:** one simple card.
 - **Check a review:** paste the review, optionally fill in the reviewer's public details, press **Check review**.
 - **Result:** a solid coloured label (red = Likely fake, green = Likely genuine, amber = Uncertain), the confidence, the text score, the review with **red** words (pointing to fake) and **green** words (pointing to genuine), and the profile risk with its reasons.
+
+Basic safety: reviews longer than 5,000 characters are refused, the page shows text safely (Flask escapes it), and debug mode is off.
 
 Design: solid colours only, **no gradients** (navy `#10293B` bar, coral `#FF7A59` buttons, light grey `#F4F6F8` page).
 
@@ -177,9 +155,7 @@ sequenceDiagram
     actor U as User
     participant W as Website (app.py)
     participant D as detector.py
-    U->>W: log in (username, password, form token)
-    W->>W: check the password hash, start a fresh session
-    U->>W: review + profile details (form token)
+    U->>W: review + profile details
     W->>D: analyse(review, profile)
     D-->>W: label, confidence, highlighted words, profile risk
     W-->>U: result page
@@ -195,10 +171,10 @@ reviewguard/
 ├── train_baseline.py     Step 2: train and test the TF-IDF model
 ├── train_roberta.py      Optional: train RoBERTa on Google Colab
 ├── detector.py           Judges one review (score, LIME words, profile, verdict)
-├── app.py                Step 3: the website, with accounts and login
-├── templates/            the 3 web pages (base, login/sign-up, home)
+├── app.py                Step 3: the website (one open page)
+├── templates/            home.html, the only web page
 ├── static/style.css      solid-colour design
-├── test_reviewguard.py   all 17 tests
+├── test_reviewguard.py   all 13 tests
 ├── results/              measured scores (JSON)
 ├── requirements.txt      the Python packages
 └── data/, models/        your data and trained model (never committed)
@@ -237,7 +213,7 @@ python train_baseline.py
 python app.py
 ```
 
-Then open http://127.0.0.1:5000, create an account and log in.
+Then open http://127.0.0.1:5000 and paste a review.
 
 Run the tests:
 
