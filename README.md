@@ -69,7 +69,7 @@ Many online reviews are **fake**: paid for by sellers, written to attack competi
 | Website | ✅ | Flask, one open page (no login needed), tried in the browser |
 | Automated tests | ✅ | 20 tests in `test_reviewguard.py`, run by GitHub Actions on every push |
 | RoBERTa fine-tuning | 🟡 | `train_roberta.py` is ready for Google Colab (needs a GPU); a quick CPU mode (DistilBERT, 3,000 reviews, 1 epoch) is also built in; not trained yet |
-| LLM comparison | 🟡 | `llm_compare.py` (few-shot Llama 3.3 70B on Groq's free API vs the baseline on the same 200 reviews) is ready; not run yet |
+| LLM comparison | 🟡 | `llm_compare.py` (few-shot GPT-OSS 120B on Groq's free API vs the baseline on the same 50 product + 50 hotel reviews) works: the connection was tested and partial runs answered correctly, but a full run was not finished because the free plan's rate limit allowed only about 2 reviews per minute |
 | Yelp profile test (text vs text + profile) | ⬜ | YelpChi is given out only by email request; requested |
 
 **Change from the proposal:** the website uses **Flask** instead of Gradio, because it is simple to learn and gives full control of the design.
@@ -172,7 +172,7 @@ reviewguard/
 ├── prepare_data.py       Step 1: clean the reviews and split them
 ├── train_baseline.py     Step 2: train and test the TF-IDF model
 ├── train_roberta.py      Optional: train RoBERTa on Google Colab
-├── llm_compare.py        Step 4: few-shot Llama LLM (free Groq API) vs the baseline
+├── llm_compare.py        Step 4: few-shot GPT-OSS LLM (free Groq API) vs the baseline
 ├── detector.py           Judges one review (score, LIME words, profile, verdict)
 ├── app.py                Step 3: the website (one open page)
 ├── templates/            home.html, the only web page
@@ -238,7 +238,7 @@ python -m pytest
 
 To train RoBERTa, follow the steps at the top of `train_roberta.py` on Google Colab. Without a GPU, run `QUICK_CPU_RUN=1 python train_roberta.py` for a smaller DistilBERT run.
 
-To run the LLM comparison: get a free key at https://console.groq.com/keys (no credit card), make a file called `.env` in the project folder containing `GROQ_API_KEY=` followed by your key (this file is never committed), then run `python llm_compare.py`. It takes about 10 minutes because the free plan allows about 30 requests per minute.
+To run the LLM comparison: get a free key at https://console.groq.com/keys (no credit card), make a file called `.env` in the project folder containing `GROQ_API_KEY=` followed by your key (this file is never committed), then run `python llm_compare.py`. On the free plan it can take 30–60 minutes because of the rate limit.
 
 ---
 
@@ -252,7 +252,9 @@ To run the LLM comparison: get a free key at https://console.groq.com/keys (no c
 | The model fails on hotel reviews | It learned GPT-2 traces (cut-off endings), not deception | Reported honestly; RoBERTa can be tested the same way |
 | The best `c` was the largest value tried | The first search was too narrow | Widened the search to 100 |
 | The hotel site refused automatic downloads (HTTP 403) | It blocks requests without a browser name | `prepare_data.py` sends a browser name when downloading |
-| The Gemini API key was rejected (HTTP 401, ACCESS_TOKEN_TYPE_UNSUPPORTED) | Google AI Studio now issues new "AQ." keys, which fail for some accounts; no fix is published | Switched to Groq's free API (Llama 3.3 70B), which uses a normal key |
+| The Gemini API key was rejected (HTTP 401, ACCESS_TOKEN_TYPE_UNSUPPORTED) | Google AI Studio now issues new "AQ." keys, which fail for some accounts; no fix is published | Switched to Groq's free API (GPT-OSS 120B), which uses a normal key |
+| Groq blocked the requests (HTTP 403, Cloudflare error 1010) | Python's default User-Agent name is blocked | The script now sends its own User-Agent |
+| Groq's free rate limit was too slow to finish | Each review uses a long prompt, so the per-minute limit was hit after a few reviews | Sample cut to 50 + 50, pause added; a full run still needs more time |
 | No GPU on the development PC | RoBERTa needs one to train in time | `train_roberta.py` runs on Google Colab's free GPU |
 | pandas was not installed in the PC's own Python | Python setup on the development PC | Tests ran in a clean Docker container; GitHub Actions runs them too |
 
