@@ -21,9 +21,9 @@ Status labels: ✅ done and tested · 🟡 written, not run yet · ⬜ not done
 | "Uncertain" result (0.40–0.60) | ✅ | `detector.final_verdict` |
 | Reviewer profile risk (Low / Medium / High) | ✅ | 4 rules, from details the user types in |
 | Demo website | ✅ | Flask, one open page |
-| Automated tests | ✅ | 18 tests, run on every push by GitHub Actions |
+| Automated tests | ✅ | 20 tests, run on every push by GitHub Actions |
 | RoBERTa fine-tuning | 🟡 | `train_roberta.py` ready for Google Colab; not trained |
-| Few-shot LLM comparison | ⬜ | Not done |
+| Few-shot LLM comparison | 🟡 | `llm_compare.py` ready (Google Gemini, 4 examples in the prompt, 100 product + 100 hotel reviews); needs a free API key |
 | Yelp test (text only vs text + profile) | ⬜ | YelpChi is shared only by email request |
 
 ---
@@ -86,5 +86,5 @@ Status labels: ✅ done and tested · 🟡 written, not run yet · ⬜ not done
 ## 6. What is left
 
 1. Train RoBERTa on Google Colab with `train_roberta.py` and add its results.
-2. Run the few-shot LLM comparison on a sample of the test set.
+2. Get a free Gemini API key and run `python llm_compare.py`, then add its results here.
 3. When YelpChi arrives, compare text only against text + profile.
