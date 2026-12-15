@@ -215,6 +215,15 @@ python app.py
 
 Then open http://127.0.0.1:5000 and paste a review.
 
+> [!TIP]
+> **If Windows blocks pip or Python packages** ("An Application Control policy has blocked this file"), use `python -m pip install -r requirements.txt` instead of `pip install`. If the website still fails to start, run it in Docker (Docker Desktop must be running), then open http://127.0.0.1:5000:
+>
+> ```powershell
+> docker run --rm -p 127.0.0.1:5000:5000 -v C:\dev\reviewguard:/w -w /w python:3.13-slim sh -c "pip install -q -r requirements.txt && flask --app app run --host 0.0.0.0"
+> ```
+>
+> Press `Ctrl + C` to stop it.
+
 Run the tests:
 
 ```powershell
