@@ -14,7 +14,7 @@
 [![tests](https://github.com/zainmalik688/reviewguard/actions/workflows/tests.yml/badge.svg)](https://github.com/zainmalik688/reviewguard/actions/workflows/tests.yml)
 
 Semester Project · Bahria University H11-Campus, Islamabad<br/>
-Team: **Muhammad Billal Afzal**, **Muhammad Zain ul Abideen**
+By **Muhammad Zain ul Abideen**
 
 </div>
 
@@ -72,7 +72,7 @@ Many online reviews are **fake**: paid for by sellers, written to attack competi
 | LLM comparison | 🟡 | `llm_compare.py` (few-shot Google Gemini vs the baseline on the same 200 reviews) is ready; needs a free Gemini API key |
 | Yelp profile test (text vs text + profile) | ⬜ | YelpChi is given out only by email request; requested |
 
-**Change from the proposal:** the website uses **Flask** instead of Gradio, because it is simple to learn and lets us control the design fully.
+**Change from the proposal:** the website uses **Flask** instead of Gradio, because it is simple to learn and gives full control of the design.
 
 ---
 
@@ -122,7 +122,7 @@ flowchart LR
 | Rating pattern | always 5 stars or always 1 star | Extreme ratings only |
 | Copied text | 80% of the same words as another of their reviews | Same wording reused |
 
-0 warnings = **Low**, 1 = **Medium**, 2 or more = **High**. Nothing filled in = **Not checked**. These numbers are our own choice, not measured.
+0 warnings = **Low**, 1 = **Medium**, 2 or more = **High**. Nothing filled in = **Not checked**. These numbers were chosen for this project, not measured.
 
 ---
 
@@ -252,14 +252,14 @@ To run the LLM comparison: get a free key at https://aistudio.google.com/apikey,
 | The model fails on hotel reviews | It learned GPT-2 traces (cut-off endings), not deception | Reported honestly; RoBERTa can be tested the same way |
 | The best `c` was the largest value tried | The first search was too narrow | Widened the search to 100 |
 | The hotel site refused automatic downloads (HTTP 403) | It blocks requests without a browser name | `prepare_data.py` sends a browser name when downloading |
-| No GPU on our PC | RoBERTa needs one to train in time | `train_roberta.py` runs on Google Colab's free GPU |
+| No GPU on the development PC | RoBERTa needs one to train in time | `train_roberta.py` runs on Google Colab's free GPU |
 | pandas was not installed in the PC's own Python | Python setup on the development PC | Tests ran in a clean Docker container; GitHub Actions runs them too |
 
 ---
 
 ## 🎯 Scope and limits
 
-| We do | We do not |
+| ReviewGuard does | ReviewGuard does not |
 |---|---|
 | Genuine vs fake detection with a confidence score | Urdu or Roman Urdu reviews |
 | Word highlighting with LIME | Scrape Amazon or Daraz |
