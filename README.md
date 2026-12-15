@@ -67,9 +67,9 @@ Many online reviews are **fake**: paid for by sellers, written to attack competi
 | Reviewer profile risk (Low / Medium / High) | ✅ | From the profile details the user types in |
 | Final verdict with an "Uncertain" band | ✅ | 0.40–0.60 = Uncertain |
 | Website | ✅ | Flask, one open page (no login needed), tried in the browser |
-| Automated tests | ✅ | 18 tests in `test_reviewguard.py`, run by GitHub Actions on every push |
+| Automated tests | ✅ | 20 tests in `test_reviewguard.py`, run by GitHub Actions on every push |
 | RoBERTa fine-tuning | 🟡 | `train_roberta.py` is ready for Google Colab (needs a GPU); not trained yet |
-| LLM comparison | ⬜ | Not done in the time available |
+| LLM comparison | 🟡 | `llm_compare.py` (few-shot Google Gemini vs the baseline on the same 200 reviews) is ready; needs a free Gemini API key |
 | Yelp profile test (text vs text + profile) | ⬜ | YelpChi is given out only by email request; requested |
 
 **Change from the proposal:** the website uses **Flask** instead of Gradio, because it is simple to learn and lets us control the design fully.
@@ -172,11 +172,12 @@ reviewguard/
 ├── prepare_data.py       Step 1: clean the reviews and split them
 ├── train_baseline.py     Step 2: train and test the TF-IDF model
 ├── train_roberta.py      Optional: train RoBERTa on Google Colab
+├── llm_compare.py        Step 4: few-shot Gemini LLM vs the baseline (needs a free API key)
 ├── detector.py           Judges one review (score, LIME words, profile, verdict)
 ├── app.py                Step 3: the website (one open page)
 ├── templates/            home.html, the only web page
 ├── static/style.css      solid-colour design
-├── test_reviewguard.py   all 18 tests
+├── test_reviewguard.py   all 20 tests
 ├── PROGRESS_REPORT.md    what is done, results, difficulties, what is left
 ├── results/              measured scores (JSON)
 ├── requirements.txt      the Python packages
@@ -236,6 +237,8 @@ python -m pytest
 ```
 
 To train RoBERTa, follow the steps at the top of `train_roberta.py` on Google Colab.
+
+To run the LLM comparison: get a free key at https://aistudio.google.com/apikey, make a file called `.env` in the project folder containing `GEMINI_API_KEY=` followed by your key (this file is never committed), then run `python llm_compare.py`. It takes about 20 minutes because the free plan allows about 15 requests per minute.
 
 ---
 
