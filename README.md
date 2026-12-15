@@ -179,6 +179,7 @@ reviewguard/
 ├── static/style.css      solid-colour design
 ├── test_reviewguard.py   all 20 tests
 ├── PROGRESS_REPORT.md    what is done, results, difficulties, what is left
+├── HOW_TO_RUN.md         short step-by-step guide to run the project on any Windows PC
 ├── results/              measured scores (JSON)
 ├── requirements.txt      the Python packages
 └── data/, models/        your data and trained model (never committed)
