@@ -23,7 +23,7 @@ Status labels: ✅ done and tested · 🟡 written, not run yet · ⬜ not done
 | Demo website | ✅ | Flask, one open page |
 | Automated tests | ✅ | 20 tests, run on every push by GitHub Actions |
 | RoBERTa fine-tuning | 🟡 | `train_roberta.py` ready for Google Colab, with a quick CPU mode (DistilBERT); not trained yet |
-| Few-shot LLM comparison | 🟡 | `llm_compare.py` ready (Llama 3.3 70B on Groq's free API, 4 examples in the prompt, 100 product + 100 hotel reviews); not run yet |
+| Few-shot LLM comparison | 🟡 | `llm_compare.py` works (GPT-OSS 120B on Groq's free API, 4 examples in the prompt, 50 product + 50 hotel reviews); connection tested and partial runs answered, but the free rate limit stopped a full run in time |
 | Yelp test (text only vs text + profile) | ⬜ | YelpChi is shared only by email request |
 
 ---
@@ -70,7 +70,10 @@ Status labels: ✅ done and tested · 🟡 written, not run yet · ⬜ not done
 | YelpChi cannot be downloaded | Shared only by email request | Requested; the profile check uses typed-in details meanwhile |
 | Model fails on hotel reviews | Learned GPT-2 traces | Reported honestly as a finding |
 | Best `c` was the largest value tried | Search too narrow | Widened the search to 100 |
-| Gemini API key rejected (HTTP 401) | Google now issues "AQ." keys, which fail for some accounts | Switched to Groq's free API (Llama 3.3 70B) |
+| Gemini API key rejected (HTTP 401) | Google now issues "AQ." keys, which fail for some accounts | Switched to Groq's free API (GPT-OSS 120B, the model the free key allows) |
+| Groq returned HTTP 403 (error 1010) | Python's default User-Agent is blocked | The script sends its own User-Agent |
+| Network drops stopped the run | Unstable connection | The script now retries after a network error |
+| Free rate limit too slow | Long few-shot prompts hit the per-minute limit | Sample reduced; full run left for later |
 | Grok (xAI) API needs paid credits | No free plan | Not used; Groq chosen instead |
 | No GPU | RoBERTa needs one to train in time | Script prepared for Google Colab's free GPU, plus a quick CPU mode with DistilBERT |
 | Docker Desktop stopped responding during training | The PC ran out of resources | Training to be re-run after a Docker restart |
@@ -89,5 +92,5 @@ Status labels: ✅ done and tested · 🟡 written, not run yet · ⬜ not done
 ## 6. What is left
 
 1. Train RoBERTa on Google Colab with `train_roberta.py` and add its results.
-2. Run `python llm_compare.py` with a free Groq key and add its results here.
+2. Let `python llm_compare.py` finish (30–60 minutes on the free plan) and add its results here.
 3. When YelpChi arrives, compare text only against text + profile.
