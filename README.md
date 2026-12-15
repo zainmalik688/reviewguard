@@ -177,6 +177,7 @@ reviewguard/
 ├── templates/            home.html, the only web page
 ├── static/style.css      solid-colour design
 ├── test_reviewguard.py   all 18 tests
+├── PROGRESS_REPORT.md    what is done, results, difficulties, what is left
 ├── results/              measured scores (JSON)
 ├── requirements.txt      the Python packages
 └── data/, models/        your data and trained model (never committed)
@@ -206,6 +207,8 @@ pip install -r requirements.txt
 ```powershell
 python prepare_data.py
 ```
+
+The first time, this downloads both datasets into `data/` by itself (about 17 MB).
 
 ```powershell
 python train_baseline.py
@@ -245,6 +248,7 @@ To train RoBERTa, follow the steps at the top of `train_roberta.py` on Google Co
 | YelpChi cannot be downloaded | Shared only by email request | Requested by email; the profile check uses details typed by the user meanwhile |
 | The model fails on hotel reviews | It learned GPT-2 traces (cut-off endings), not deception | Reported honestly; RoBERTa can be tested the same way |
 | The best `c` was the largest value tried | The first search was too narrow | Widened the search to 100 |
+| The hotel site refused automatic downloads (HTTP 403) | It blocks requests without a browser name | `prepare_data.py` sends a browser name when downloading |
 | No GPU on our PC | RoBERTa needs one to train in time | `train_roberta.py` runs on Google Colab's free GPU |
 | pandas was not installed in the PC's own Python | Python setup on the development PC | Tests ran in a clean Docker container; GitHub Actions runs them too |
 
