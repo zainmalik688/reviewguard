@@ -10,6 +10,7 @@ import pytest
 
 import app as website
 import detector
+import llm_compare
 import prepare_data
 import train_baseline
 
@@ -153,3 +154,19 @@ def test_percent_is_never_0_or_100():
     assert detector.percent(0.0) == 1
     assert detector.percent(0.999) == 99
     assert detector.percent(0.5) == 50
+
+
+# ---------- The LLM comparison (no internet needed) ----------
+
+def test_llm_answer_is_read_as_a_label():
+    assert llm_compare.answer_to_label("FAKE") == 1
+    assert llm_compare.answer_to_label(" genuine.\n") == 0
+    assert llm_compare.answer_to_label("I am not sure") is None
+
+
+def test_prompt_has_the_examples_and_the_new_review():
+    examples = pd.DataFrame({"text": ["Great!", "Bad item."], "label": [1, 0]})
+    prompt = llm_compare.build_prompt(examples, "Nice shoes.")
+    assert "Review: Great!\nAnswer: FAKE" in prompt
+    assert "Review: Bad item.\nAnswer: GENUINE" in prompt
+    assert prompt.endswith("Review: Nice shoes.\nAnswer:")
