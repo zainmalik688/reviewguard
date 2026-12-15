@@ -1,8 +1,8 @@
-"""Step 4: compare a few-shot LLM (Google Gemini) with the baseline on the same reviews.
+"""Step 4: compare a few-shot LLM (Llama on Groq, free) with the baseline on the same reviews.
 
 Before running:
-    1. Get a free key at https://aistudio.google.com/apikey
-    2. Make a file called .env in this folder with one line:   GEMINI_API_KEY=your-key
+    1. Get a free key at https://console.groq.com/keys (no credit card needed)
+    2. Make a file called .env in this folder with one line:   GROQ_API_KEY=your-key
        (.env is in .gitignore, so the key is never put on GitHub)
 
 Run:   python llm_compare.py
@@ -24,24 +24,24 @@ import pandas as pd
 
 from train_baseline import DATA_FOLDER, FOLDER, MODEL_FILE, measure
 
-MODEL = "gemini-3.1-flash-lite"   # a fast model on Google's free plan
+MODEL = "llama-3.3-70b-versatile"  # Meta's Llama 3.3, free on Groq
 REVIEWS_PER_TEST_SET = 100        # 100 product + 100 hotel reviews = 200 requests
-PAUSE_SECONDS = 5                 # the free plan allows about 15 requests per minute
+PAUSE_SECONDS = 3                 # the free plan allows about 30 requests per minute
 SEED = 42
 RESULTS_FILE = FOLDER / "results" / "llm_results.json"
-URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+URL = "https://api.groq.com/openai/v1/chat/completions"
 
 
 def read_api_key():
-    """Read the key from the GEMINI_API_KEY setting or from the .env file. Never print it."""
-    key = os.environ.get("GEMINI_API_KEY", "")
+    """Read the key from the GROQ_API_KEY setting or from the .env file. Never print it."""
+    key = os.environ.get("GROQ_API_KEY", "")
     env_file = FOLDER / ".env"
     if not key and env_file.exists():
         for line in env_file.read_text(encoding="utf-8").splitlines():
-            if line.startswith("GEMINI_API_KEY="):
+            if line.startswith("GROQ_API_KEY="):
                 key = line.split("=", 1)[1].strip()
     if not key:
-        raise SystemExit("No API key found. Put GEMINI_API_KEY=your-key in a file called .env")
+        raise SystemExit("No API key found. Put GROQ_API_KEY=your-key in a file called .env")
     return key
 
 
@@ -56,27 +56,27 @@ def build_prompt(examples, review):
     return "\n".join(lines)
 
 
-def ask_gemini(prompt, key):
-    """Send one prompt to Gemini and return its text answer."""
-    body = {"contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0, "maxOutputTokens": 5}}
+def ask_llm(prompt, key):
+    """Send one prompt to the LLM and return its text answer."""
+    body = {"model": MODEL, "temperature": 0,
+            "messages": [{"role": "user", "content": prompt}]}
     request = urllib.request.Request(
         URL, data=json.dumps(body).encode("utf-8"), method="POST",
-        headers={"Content-Type": "application/json", "x-goog-api-key": key})  # key in a header, not the URL
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})  # key in a header, not the URL
 
     for attempt in range(5):
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 reply = json.loads(response.read())
-            return reply["candidates"][0]["content"]["parts"][0]["text"]
+            return reply["choices"][0]["message"]["content"] or ""
         except urllib.error.HTTPError as error:
             if error.code == 429:  # too many requests: wait and try again
-                print("  Free-plan limit reached, waiting 60 seconds...")
+                print("  Rate limit reached, waiting 60 seconds...")
                 time.sleep(60)
             else:
-                raise SystemExit(f"Gemini refused the request (HTTP {error.code}). Check the key and the model name.")
+                raise SystemExit(f"Groq refused the request (HTTP {error.code}). Check the key and the model name.")
         except (KeyError, IndexError):
-            return ""  # no usable answer (for example, blocked by Google's safety filter)
+            return ""  # no usable answer (for example, an empty reply)
     return ""
 
 
@@ -91,13 +91,13 @@ def answer_to_label(answer):
 
 
 def test_one_set(name, examples, key, baseline):
-    """Ask Gemini about a sample of one test set and score it next to the baseline."""
+    """Ask the LLM about a sample of one test set and score it next to the baseline."""
     data = pd.read_csv(DATA_FOLDER / f"{name}.csv")
     sample = data.groupby("label").sample(REVIEWS_PER_TEST_SET // 2, random_state=SEED)  # half fake, half genuine
 
     llm_labels = []
     for number, review in enumerate(sample["text"], start=1):
-        label = answer_to_label(ask_gemini(build_prompt(examples, review), key))
+        label = answer_to_label(ask_llm(build_prompt(examples, review), key))
         llm_labels.append(label)
         print(f"  {name}: {number}/{len(sample)}")
         time.sleep(PAUSE_SECONDS)
