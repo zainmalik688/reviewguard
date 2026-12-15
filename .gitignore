@@ -8,9 +8,7 @@ __pycache__/
 data/
 models/
 
-# Secrets and user accounts (never commit)
-secret_key.txt
-users.db
+# Secrets (never commit)
 .env
 
 # Editors
