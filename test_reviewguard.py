@@ -100,6 +100,7 @@ def fake_analyse(review, **profile):
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(detector, "analyse", fake_analyse)
+    website.history.clear()  # start every test with no recent checks
     return website.app.test_client()
 
 
@@ -116,9 +117,39 @@ def test_checking_a_review_shows_the_result(client):
 
 def test_empty_review_shows_an_error(client):
     page = client.post("/", data={"review": "   "})
-    assert b"Please paste a review." in page.data
+    assert b"Please paste a review first." in page.data
 
 
 def test_too_long_review_shows_an_error(client):
     page = client.post("/", data={"review": "a" * 5001})
     assert b"too long" in page.data
+
+
+def test_example_button_fills_the_form(client):
+    page = client.get("/?example=fake")
+    assert b"These clippers are probably" in page.data
+
+
+def test_form_keeps_what_the_user_typed(client):
+    page = client.post("/", data={"review": "Nice shoes, very comfy.", "account_age_days": "12"})
+    assert b"Nice shoes, very comfy." in page.data
+    assert b'value="12"' in page.data
+
+
+def test_recent_checks_keep_only_the_last_five(client):
+    for number in range(7):
+        client.post("/", data={"review": f"review number {number}"})
+    assert len(website.history) == 5
+    assert website.history[0]["review"] == "review number 6"
+
+
+def test_words_of_kind_lists_each_word_once():
+    pieces = [("Great", "fake"), (" ", ""), ("great", "fake"), (" ", ""), ("box", "genuine")]
+    assert website.words_of_kind(pieces, "fake") == ["great"]
+    assert website.words_of_kind(pieces, "genuine") == ["box"]
+
+
+def test_percent_is_never_0_or_100():
+    assert detector.percent(0.0) == 1
+    assert detector.percent(0.999) == 99
+    assert detector.percent(0.5) == 50
