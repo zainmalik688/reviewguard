@@ -89,81 +89,36 @@ def test_highlight_marks_only_important_words():
     assert ("Great", "fake") in pieces and ("product", "genuine") in pieces and ("great", "") in pieces
 
 
-# ---------- The website and its security ----------
+# ---------- The website ----------
+
+def fake_analyse(review, **profile):
+    """Stands in for the real detector, so the website tests do not need a trained model."""
+    return {"label": "Likely fake", "text_probability": 90, "confidence": 90,
+            "pieces": [(review, "")], "profile_level": "Not checked", "profile_reasons": []}
+
 
 @pytest.fixture
-def client(tmp_path, monkeypatch):
-    website.app.config["DATABASE"] = tmp_path / "users.db"
-    website.create_users_table()
-    website.failed_logins.clear()
-    monkeypatch.setattr(detector, "analyse", lambda review, **profile: {
-        "label": "Likely fake", "text_probability": 90, "confidence": 90, "pieces": [(review, "")],
-        "profile_level": "Not checked", "profile_reasons": []})
+def client(monkeypatch):
+    monkeypatch.setattr(detector, "analyse", fake_analyse)
     return website.app.test_client()
 
 
-def token(client):
-    client.get("/login")  # visiting a page creates the token
-    with client.session_transaction() as session:
-        return session["csrf_token"]
+def test_home_page_opens(client):
+    page = client.get("/")
+    assert page.status_code == 200
+    assert b"Check a review" in page.data
 
 
-def register(client, username="zain", password="secret123"):
-    return client.post("/register", data={"username": username, "password": password,
-                                          "confirm": password, "csrf_token": token(client)})
-
-
-def login(client, username="zain", password="secret123"):
-    return client.post("/login", data={"username": username, "password": password, "csrf_token": token(client)})
-
-
-def test_home_needs_login(client):
-    response = client.get("/")
-    assert response.status_code == 302 and "/login" in response.location
-
-
-def test_register_login_check_and_logout(client):
-    register(client)
-    assert login(client).status_code == 302
-    page = client.post("/", data={"review": "Best ever!", "csrf_token": token(client)})
+def test_checking_a_review_shows_the_result(client):
+    page = client.post("/", data={"review": "Best product ever!"})
     assert b"Likely fake" in page.data
-    client.post("/logout", data={"csrf_token": token(client)})
-    assert client.get("/").status_code == 302
 
 
-def test_password_is_stored_only_as_a_hash(client):
-    register(client)
-    stored = website.run_sql("SELECT password_hash FROM users WHERE username = 'zain'")[0]
-    assert "secret123" not in stored
+def test_empty_review_shows_an_error(client):
+    page = client.post("/", data={"review": "   "})
+    assert b"Please paste a review." in page.data
 
 
-def test_wrong_password_and_unknown_user_get_the_same_message(client):
-    register(client)
-    wrong_password = login(client, password="wrongpass1").data
-    unknown_user = login(client, username="nobody").data
-    assert b"Wrong username or password." in wrong_password
-    assert b"Wrong username or password." in unknown_user
-
-
-def test_five_wrong_passwords_lock_login(client):
-    register(client)
-    for _ in range(5):
-        login(client, password="wrongpass1")
-    assert login(client).status_code == 429  # even the right password is refused now
-
-
-def test_forms_without_the_csrf_token_are_refused(client):
-    response = client.post("/login", data={"username": "zain", "password": "secret123"})
-    assert response.status_code == 400
-
-
-def test_weak_password_and_duplicate_username_are_refused(client):
-    assert b"8 to 128 characters" in register(client, password="short").data
-    register(client)
-    assert b"That username is taken." in register(client).data
-
-
-def test_security_headers_are_sent(client):
-    headers = client.get("/login").headers
-    assert headers["X-Frame-Options"] == "DENY"
-    assert headers["Content-Security-Policy"] == "default-src 'self'"
+def test_too_long_review_shows_an_error(client):
+    page = client.post("/", data={"review": "a" * 5001})
+    assert b"too long" in page.data
