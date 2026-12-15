@@ -1,0 +1,41 @@
+{
+  "measured_on": "2026-12-15",
+  "model": "TF-IDF + Logistic Regression",
+  "c": 100,
+  "test": {
+    "reviews": 6059,
+    "accuracy": 0.9441,
+    "precision": 0.9468,
+    "recall": 0.9409,
+    "f1": 0.9438,
+    "roc_auc": 0.987,
+    "confusion_matrix": [
+      [
+        2872,
+        160
+      ],
+      [
+        179,
+        2848
+      ]
+    ]
+  },
+  "hotel_test": {
+    "reviews": 1596,
+    "accuracy": 0.4994,
+    "precision": 1.0,
+    "recall": 0.0013,
+    "f1": 0.0025,
+    "roc_auc": 0.5012,
+    "confusion_matrix": [
+      [
+        796,
+        0
+      ],
+      [
+        799,
+        1
+      ]
+    ]
+  }
+}
