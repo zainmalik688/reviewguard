@@ -39,7 +39,7 @@ def download_missing_files():
         target = DATA_FOLDER / file_name
         if not target.exists():
             print(f"Downloading {file_name} ...")
-            # Some sites refuse requests without a browser name, so we send one.
+            # Some sites refuse requests without a browser name, so one is sent.
             request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(request) as response:
                 target.write_bytes(response.read())
@@ -81,7 +81,7 @@ def load_hotel_reviews():
 def remove_duplicates(reviews):
     """Drop empty reviews and repeated reviews.
 
-    If the same text appears once as genuine and once as fake, we cannot trust either label,
+    If the same text appears once as genuine and once as fake, neither label can be trusted,
     so all copies of it are dropped.
     """
     reviews = reviews[reviews["text"] != ""].copy()

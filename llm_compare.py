@@ -1,4 +1,4 @@
-"""Step 4: compare a few-shot LLM (Google Gemini) with our baseline on the same reviews.
+"""Step 4: compare a few-shot LLM (Google Gemini) with the baseline on the same reviews.
 
 Before running:
     1. Get a free key at https://aistudio.google.com/apikey
@@ -8,8 +8,8 @@ Before running:
 Run:   python llm_compare.py
 Makes: results/llm_results.json
 
-"Few-shot" means we show the LLM a few labelled examples in the prompt, then ask about a new review.
-The LLM is not trained on our data at all.
+"Few-shot" means the LLM is shown a few labelled examples in the prompt, then ask about a new review.
+The LLM is not trained on this data at all.
 """
 
 import json
@@ -46,7 +46,7 @@ def read_api_key():
 
 
 def build_prompt(examples, review):
-    """The question we send: a short instruction, 4 labelled examples, then the new review."""
+    """The question sent to the LLM: a short instruction, 4 labelled examples, then the new review."""
     lines = ["Decide if each online review is GENUINE (written by a real customer) or FAKE.",
              "Answer with one word only: GENUINE or FAKE.", ""]
     for _, example in examples.iterrows():

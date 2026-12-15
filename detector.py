@@ -18,7 +18,7 @@ UNCERTAIN_HIGH = 0.60
 # How much a risky reviewer profile raises the fake probability.
 PROFILE_SHIFT = {"Low": 0.0, "Medium": 0.05, "High": 0.10, "Not checked": 0.0}
 
-# Profile rules (from the proposal, values chosen by us).
+# Profile rules (from the proposal; the numbers were chosen for this project).
 NEW_ACCOUNT_DAYS = 30      # younger accounts are suspicious
 BURST_COUNT = 3            # this many reviews in 24 hours is a burst
 COPY_SIMILARITY = 0.8      # 80% of the same words = copied text
@@ -115,7 +115,7 @@ def analyse(review, **profile):
     text_probability = fake_probability(review)
     level, reasons = profile_risk(review, **profile)
     label, probability = final_verdict(text_probability, level)
-    # Confidence = how sure we are of the label shown.
+    # Confidence = how sure the model is of the label shown.
     confidence = probability if label == "Likely fake" else 1 - probability
     return {
         "label": label,
