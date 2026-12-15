@@ -67,7 +67,7 @@ Many online reviews are **fake**: paid for by sellers, written to attack competi
 | Reviewer profile risk (Low / Medium / High) | ✅ | From the profile details the user types in |
 | Final verdict with an "Uncertain" band | ✅ | 0.40–0.60 = Uncertain |
 | Website | ✅ | Flask, one open page (no login needed), tried in the browser |
-| Automated tests | ✅ | 13 tests in `test_reviewguard.py`, run by GitHub Actions on every push |
+| Automated tests | ✅ | 18 tests in `test_reviewguard.py`, run by GitHub Actions on every push |
 | RoBERTa fine-tuning | 🟡 | `train_roberta.py` is ready for Google Colab (needs a GPU); not trained yet |
 | LLM comparison | ⬜ | Not done in the time available |
 | Yelp profile test (text vs text + profile) | ⬜ | YelpChi is given out only by email request; requested |
@@ -142,8 +142,10 @@ Measured on 2026-12-15 (`results/baseline_results.json`). The setting `c` was ch
 
 ## 🖥️ The website
 
-- **Check a review:** paste the review, optionally fill in the reviewer's public details, press **Check review**.
-- **Result:** a solid coloured label (red = Likely fake, green = Likely genuine, amber = Uncertain), the confidence, the text score, the review with **red** words (pointing to fake) and **green** words (pointing to genuine), and the profile risk with its reasons.
+- **Try an example:** three buttons fill the form with a fake, a genuine or an unclear review from the test set (one click, nothing to type).
+- **Check a review:** paste the review and press **Check review**. Reviewer details are folded away under "Add reviewer details" (optional).
+- **Result:** a solid coloured label (red = Likely fake, green = Likely genuine, amber = Uncertain), a score bar, a plain-English "Why?" list of the words that look fake or genuine, the review with those words highlighted, and the profile risk with its reasons.
+- **Helpful touches:** the form keeps what you typed, very short reviews get a "weak result" note, scores stay between 1% and 99% (a model is never fully sure), and **Recent checks** lists your last 5 results.
 
 Basic safety: reviews longer than 5,000 characters are refused, the page shows text safely (Flask escapes it), and debug mode is off.
 
@@ -174,7 +176,7 @@ reviewguard/
 ├── app.py                Step 3: the website (one open page)
 ├── templates/            home.html, the only web page
 ├── static/style.css      solid-colour design
-├── test_reviewguard.py   all 13 tests
+├── test_reviewguard.py   all 18 tests
 ├── results/              measured scores (JSON)
 ├── requirements.txt      the Python packages
 └── data/, models/        your data and trained model (never committed)
