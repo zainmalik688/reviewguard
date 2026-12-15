@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  {% if mode == "login" %}
+    <h1>Log in</h1>
+    <p class="muted">Check whether an online review looks genuine or fake.</p>
+  {% else %}
+    <h1>Create an account</h1>
+  {% endif %}
+
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="username">Username</label>
+    <input id="username" name="username" required maxlength="30" autocomplete="username">
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required maxlength="128"
+           autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}">
+
+    {% if mode == "register" %}
+      <label for="confirm">Repeat password</label>
+      <input id="confirm" name="confirm" type="password" required maxlength="128" autocomplete="new-password">
+      <p class="muted small">At least 8 characters.</p>
+    {% endif %}
+
+    <button type="submit" class="button">{{ "Log in" if mode == "login" else "Create account" }}</button>
+  </form>
+
+  {% if mode == "login" %}
+    <p>No account? <a href="{{ url_for('register') }}">Create one</a></p>
+  {% else %}
+    <p>Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+  {% endif %}
+</section>
+{% endblock %}
