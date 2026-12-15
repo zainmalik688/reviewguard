@@ -5,23 +5,13 @@ ReviewGuard is a fake review detector with a website. Follow these steps on a Wi
 ## 1. Install (one time only)
 
 - **Python 3.12 or 3.13:** https://www.python.org/downloads/ (during setup, tick **"Add python.exe to PATH"**)
-- **Git:** https://git-scm.com/download/win
 
-## 2. Get the project
+## 2. Open the project folder
 
-Open **PowerShell** and run:
+1. Unzip the project folder you received (for example to your Desktop).
+2. Open the `reviewguard` folder, click the address bar at the top, type `powershell` and press **Enter**.
 
-```powershell
-cd $HOME\Desktop
-```
-```powershell
-git clone https://github.com/zainmalik688/reviewguard.git
-```
-```powershell
-cd reviewguard
-```
-
-(No Git? On the GitHub page click **Code → Download ZIP**, unzip it, and open PowerShell in that folder.)
+A PowerShell window opens inside the project folder. Run every command below in that window.
 
 ## 3. Install the packages
 
