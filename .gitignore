@@ -4,21 +4,15 @@ __pycache__/
 .venv/
 .pytest_cache/
 
-# Data and models (too large / licensed; never commit)
-data/raw/*
-data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-models/*
-!models/.gitkeep
+# Data and trained models (large or licensed; never commit)
+data/
+models/
 
-# Secrets
+# Secrets and user accounts (never commit)
+secret_key.txt
+users.db
 .env
-*.key
 
-# Tools
-.ipynb_checkpoints/
+# Editors
 .vscode/
 .idea/
-gradio_cached_examples/
-flagged/
