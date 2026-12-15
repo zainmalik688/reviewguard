@@ -2,7 +2,7 @@
 
 **Project:** ReviewGuard: Fake Review Detection and Explanation using Transformer Models
 **University:** Bahria University H11-Campus, Islamabad
-**By:** Muhammad Zain ul Abideen (09-169262-003)
+**By:** Muhammad Zain ul Abidin (09-169262-003)
 **Last updated:** 15 December 2026
 
 Status labels: ✅ done and tested · 🟡 written, not run yet · ⬜ not done

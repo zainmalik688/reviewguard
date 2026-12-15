@@ -14,7 +14,7 @@
 [![tests](https://github.com/zainmalik688/reviewguard/actions/workflows/tests.yml/badge.svg)](https://github.com/zainmalik688/reviewguard/actions/workflows/tests.yml)
 
 Semester Project · Bahria University H11-Campus, Islamabad<br/>
-By **Muhammad Zain ul Abideen**
+By **Muhammad Zain ul Abidin**
 
 </div>
 
