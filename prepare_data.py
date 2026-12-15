@@ -2,7 +2,7 @@
 
 Run:   python prepare_data.py
 
-Needs (see README "Datasets"):
+Needs (downloaded automatically the first time, see README "Datasets"):
     data/fake_reviews.csv     product reviews (OR = genuine, CG = fake)
     data/op_spam_v1.4.zip     hotel reviews (truthful / deceptive)
 
@@ -15,6 +15,7 @@ In every file: column "text" is the review, column "label" is 0 = genuine, 1 = f
 
 import html
 import re
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -23,6 +24,25 @@ from sklearn.model_selection import train_test_split
 
 DATA_FOLDER = Path(__file__).parent / "data"
 SEED = 42  # the same random split every time
+
+# Where each dataset comes from (both are free to use for study).
+DOWNLOADS = {
+    "fake_reviews.csv": "https://osf.io/download/3vds7/",
+    "op_spam_v1.4.zip": "https://myleott.com/op_spam_v1.4.zip",
+}
+
+
+def download_missing_files():
+    """Download a dataset only if it is not in the data folder yet."""
+    DATA_FOLDER.mkdir(exist_ok=True)
+    for file_name, url in DOWNLOADS.items():
+        target = DATA_FOLDER / file_name
+        if not target.exists():
+            print(f"Downloading {file_name} ...")
+            # Some sites refuse requests without a browser name, so we send one.
+            request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(request) as response:
+                target.write_bytes(response.read())
 
 
 def clean_text(text):
@@ -81,6 +101,7 @@ def split_data(reviews):
 
 
 def main():
+    download_missing_files()
     products = load_product_reviews()
     print(f"Product reviews: {len(products)}")
     products = remove_duplicates(products)
